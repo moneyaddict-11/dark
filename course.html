@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Course — DARK</title><style>
+*{margin:0;box-sizing:border-box}body{background:#050507;color:#eee;font-family:system-ui,sans-serif;padding:20px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}header a{color:#38bdf8;text-decoration:none}
+h1{font-size:28px;letter-spacing:2px}
+#login{background:#111118;border:1px solid #262630;border-radius:16px;padding:20px;max-width:420px}
+input{width:100%;background:#14141c;border:1px solid #2a2a35;color:#eee;border-radius:10px;padding:12px;margin:8px 0}
+button{background:#38bdf8;color:#000;font-weight:700;border:none;padding:12px 18px;border-radius:10px;cursor:pointer;width:100%}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.file{background:#111118;border:1px solid #262630;border-radius:14px;padding:14px}
+.file b{font-size:14px;word-break:break-word}
+.file span{color:#888;font-size:12px;display:block;margin:6px 0}
+.file a{color:#38bdf8;font-size:13px;margin-right:10px}
+.hidden{display:none}
+</style></head><body>
+<header><a href="/">← DARK</a><h1>Hacking Course</h1></header>
+<div id="login">
+<h3 style="margin-bottom:8px">Ingia — OTP</h3>
+<input id="phone" placeholder="07xx xxx xxx">
+<button onclick="sendOTP()">Tuma PIN</button>
+<input id="code" placeholder="PIN (6 digits)" class="hidden">
+<button id="vbtn" class="hidden" onclick="verify()">Thibitisha</button>
+<p id="msg" style="color:#888;font-size:13px;margin-top:10px"></p>
+</div>
+<div id="list" class="hidden"></div>
+<script>
+const H=()=>({Authorization:'Bearer '+(localStorage.getItem('dark_token')||'')});
+async function sendOTP(){const p=$('phone').value.trim();if(!p)return alert('Weka namba');const d=await (await fetch('/api/otp/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:p})})).json();$('code').classList.remove('hidden');$('vbtn').classList.remove('hidden');$('msg').textContent=d.code?('PIN (demo, hakuna SMS): '+d.code):'PIN imetumwa kwa SMS';if(d.code)$('code').value=d.code}
+async function verify(){const d=await (await fetch('/api/otp/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:$('phone').value.trim(),code:$('code').value.trim()})})).json();if(d.user){localStorage.setItem('dark_token',d.user.token);load()}else alert(d.error||'PIN si sahihi')}
+async function load(){const d=await (await fetch('/api/files',{headers:H()})).json();if(d.error){$('login').classList.remove('hidden');return}$('login').classList.add('hidden');const l=$('list');l.classList.remove('hidden');l.innerHTML='';d.files.forEach(f=>{const el=document.createElement('div');el.className='file';el.innerHTML='<b>'+f.name+'</b><span>'+(f.folder||'')+' · '+(f.size?(f.size/1048576).toFixed(1)+' MB':'')+' '+(f.duration?'· '+Math.round(f.duration/1000)+'s':'')+'</span><a href="/api/stream/'+f.fileid+'?token='+localStorage.getItem('dark_token')+'" target="_blank">▶ Tazama</a><a href="/api/download/'+f.fileid+'?token='+localStorage.getItem('dark_token')+'" target="_blank">⬇ Pakua</a>';l.appendChild(el)})}
+if(localStorage.getItem('dark_token'))load();
+</script></body></html>

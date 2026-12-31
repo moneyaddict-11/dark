@@ -1,0 +1,12 @@
+bin/
+nuclei-templates/
+fast-templates/
+*.log
+*.png
+subs.txt
+pipeline.json
+nuclei_out.jsonl
+builds/
+db.json
+gettok.py
+__pycache__/

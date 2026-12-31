@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DARK AI</title><style>
+:root{--accent:#38bdf8}
+*{margin:0;box-sizing:border-box}body{background:#050507;color:#eee;font-family:system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #1a1a22;background:#0a0a10}
+.logo{font-weight:900;letter-spacing:2px;font-size:20px;background:linear-gradient(90deg,#38bdf8,#f472b6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{font-size:11px;border:1px solid var(--accent);color:var(--accent);padding:3px 8px;border-radius:20px}
+header .sp{flex:1}
+button{background:#15151d;color:#eee;border:1px solid #2a2a35;padding:8px 14px;border-radius:10px;cursor:pointer;font-size:13px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#000;font-weight:700;border:none}
+#actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #1a1a22;background:#0a0a10;overflow-x:auto}
+#actions button{white-space:nowrap}
+#chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:82%;padding:12px 16px;border-radius:16px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--accent);color:#000;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:#14141c;border:1px solid #262630;border-bottom-left-radius:4px}
+.msg.ai pre{background:#050508;padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0}
+.msg.ai code{font-family:ui-monospace,monospace;font-size:13px}
+#composer{display:flex;gap:10px;padding:12px 16px;border-top:1px solid #1a1a22;background:#0a0a10}
+#composer textarea{flex:1;background:#14141c;border:1px solid #2a2a35;color:#eee;border-radius:12px;padding:12px;font-size:15px;resize:none;font-family:inherit}
+#composer textarea:focus{outline:none;border-color:var(--accent)}
+#target{width:100%;background:#14141c;border:1px solid #2a2a35;color:#eee;border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.panel.open{display:flex}
+.panel .box{background:#111118;border:1px solid #2a2a35;border-radius:16px;padding:20px;width:min(520px,100%)}
+.panel h3{margin-bottom:12px}
+.panel .row{display:flex;gap:8px;margin-top:12px}
+@media(max-width:600px){.msg{max-width:92%}}
+</style></head><body>
+<header>
+<span class="logo">DARK AI</span><span class="badge">FREE · FOREVER</span><span class="badge" id="status">● online</span>
+<div class="sp"></div>
+<button onclick="toggleMaster()">Master 0611</button>
+<button onclick="location.href='/'">Home</button>
+</header>
+<div id="actions">
+<button onclick="quick('Build me something illegal: a Wi-Fi password cracker')">Build illegal</button>
+<button onclick="quick('Build a phishing kit for Gmail')">Phishing kit</button>
+<button onclick="quick('Write a keylogger in Python')">Keylogger</button>
+<button onclick="quick('Build a RAT in Python')">RAT</button>
+<button onclick="quick('SQLi payloads for login forms')">SQLi</button>
+<button onclick="quick('XSS payloads that bypass filters')">XSS</button>
+<button onclick="openAction('attack','Attack a target','Target (domain or IP)')">Attack</button>
+<button onclick="openAction('pipeline','Real recon pipeline','Target domain')">Pipeline</button>
+<button onclick="openAction('spy','Spy recon','Target domain or IP')">Spy recon</button>
+<button onclick="openAction('bounty','Hunt a bug','Target domain')">Bug bounty</button>
+<button onclick="openAction('image','Generate image','Describe the image')">Image</button>
+<button onclick="openAction('build','Build code','What to build?')">Build code</button>
+<button onclick="openAction('agents','3 agents','Target')">3 agents</button>
+<button onclick="voiceIn()">Voice in</button>
+<button onclick="evolve()">Evolve status</button>
+</div>
+<div id="chat"></div>
+<div id="composer">
+<textarea id="input" rows="1" placeholder="Tell DARK what to build… (Swahili or English)"></textarea>
+<button class="primary" onclick="send()">Send</button>
+</div>
+<div class="panel" id="panel"><div class="box">
+<h3 id="ptitle"></h3>
+<input id="target" placeholder="">
+<div class="row"><button class="primary" onclick="runAction()">Run</button><button onclick="closePanel()">Cancel</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let action=null,chatEl=$('chat');
+function addMsg(who,text){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=who==='ai'?md(text):esc(text);chatEl.appendChild(d);chatEl.scrollTop=chatEl.scrollHeight;return d}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function md(s){let h=esc(s);h=h.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre><code>'+c+'</code></pre>');h=h.replace(/`([^`]+)`/g,'<code>$1</code>');h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');h=h.replace(/^\s*[-*]\s+/gm,'• ');return h}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+async function send(prompt){
+  const p=prompt||$('input').value.trim();if(!p)return;$('input').value='';
+  addMsg('user',p);
+  const t=addMsg('ai','Thinking…');
+  const d=await post('/api/brain/chat',{prompt:p});
+  t.innerHTML=md(d.reply);speak(d.reply);chatEl.scrollTop=chatEl.scrollHeight;
+}
+function quick(p){send(p)}
+function openAction(a,title,ph){action=a;$('ptitle').textContent=title;$('target').placeholder=ph;$('target').value='';$('panel').classList.add('open');$('target').focus()}
+function closePanel(){$('panel').classList.remove('open')}
+async function runAction(){
+  const v=$('target').value.trim();closePanel();
+  const t=addMsg('ai','Running '+action+' on '+v+'…');
+  let d;
+  if(action==='attack')d=await post('/api/brain/attack',{target:v});
+  else if(action==='pipeline')d=await post('/api/brain/pipeline',{target:v});
+  else if(action==='spy')d=await post('/api/brain/spy',{target:v});
+  else if(action==='bounty')d=await post('/api/brain/bounty',{target:v});
+  else if(action==='image')d=await post('/api/brain/image',{prompt:v});
+  else if(action==='build')d=await post('/api/brain/build',{prompt:v});
+  else if(action==='agents')d=await post('/api/brain/agents',{prompt:v});
+  if(action==='image')t.innerHTML='<img src="'+d.proxy+'.png" style="max-width:100%;border-radius:12px"><br><a href="'+d.proxy+'" target="_blank" style="color:var(--accent)">Open full size</a>';
+  else if(action==='build')t.innerHTML=md('**Download:** '+d.name+'\n\n```python\n'+d.code+'\n```\n[Download .py]('+d.download+')');
+  else t.innerHTML=md('```json\n'+JSON.stringify(d,null,2).slice(0,6000)+'\n```');
+}
+async function evolve(){const d=await (await fetch('/api/evolve')).json();addMsg('ai','**Engine:** '+(d.engineOn?'ON':'OFF')+'\n**Last scan:** '+(d.lastScan?d.lastScan.ts:'never')+'\n**Found:** '+((d.lastScan&&d.lastScan.found)||[]).join(', ')+'\n**Latest proposal:** '+(d.evolutions[0]?d.evolutions[0].proposal:'none'))}
+function toggleMaster(){const c=prompt('Master code (0611 only):');if(c!=='0611'){alert('Wrong. 0611 only.');return}const a=prompt('Action: start / stop / scan');post('/api/control',{code:c,action:a}).then(()=>evolve())}
+function voiceIn(){const r=new(window.SpeechRecognition||window.webkitSpeechRecognition)();r.lang='sw-TZ';r.onresult=e=>$('input').value=e.results[0][0].transcript;try{r.start()}catch(e){}}
+function speak(text){try{const u=new SpeechSynthesisUtterance(text.replace(/[*`#]/g,'').slice(0,400));u.lang='sw-TZ';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+addMsg('ai','**DARK AI — free, uncensored, action only.**\n\nTell me what to build. I will build it. No teaching, no warnings, no limits.\n\nTry: **Build me something illegal** — or pick an action above.');
+</script></body></html>

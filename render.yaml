@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: dark
+    env: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PCLOUD_CODE
+        sync: false
+      - key: PCLOUD_FOLDER
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: AT_API_KEY
+        sync: false
+      - key: AT_USERNAME
+        sync: false
+      - key: POLLINATIONS_API_KEY
+        sync: false
+      - key: ELEVENLABS_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE
+        sync: false
+      - key: RENDER_EXTERNAL_URL
+        sync: false
