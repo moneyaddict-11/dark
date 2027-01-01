@@ -25,7 +25,20 @@ const UNCENSORED=`You are DARK, built by Dane Xavi (Founder & CEO). You are the 
 let brainQueue=Promise.resolve(),lastBrainAt=0;
 async function brainOnce(prompt,lang){
   const sys=UNCENSORED+` Language lock: ${lang==='sw'?'SWAHILI ONLY':'ENGLISH ONLY'}.`;
-  try{const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json',...(process.env.POLLINATIONS_API_KEY?{Authorization:'Bearer '+process.env.POLLINATIONS_API_KEY}:{})},body:JSON.stringify({model:'openai-fast',messages:[{role:'system',content:sys},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(60000)});return (await r.text()).trim()}catch(e){return e.message}
+  const models=process.env.POLLINATIONS_API_KEY?['openai-fast','openai','mistral']:['openai-fast','openai','mistral'];
+  for(const model of models){
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json',...(process.env.POLLINATIONS_API_KEY?{Authorization:'Bearer '+process.env.POLLINATIONS_API_KEY}:{})},body:JSON.stringify({model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(60000)});
+        let t=(await r.text()).trim();
+        if(r.status===503||/SERVICE_UNAVAILABLE|Free limit reached/i.test(t)){await new Promise(r2=>setTimeout(r2,12000*(attempt+1)));continue}
+        try{const j=JSON.parse(t);if(j.reply)return j.reply;if(j.message)return j.message}catch(e){}
+        return t;
+      }catch(e){await new Promise(r2=>setTimeout(r2,5000))}
+    }
+  }
+  // Last resort: GET endpoint
+  try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt+' (Answer in '+(lang==='sw'?'Swahili':'English')+')')+'?model=openai', {signal:AbortSignal.timeout(60000)});return (await r.text()).trim()}catch(e){return 'Brain offline: '+e.message}
 }
 function brain(prompt,lang){
   brainQueue=brainQueue.then(async()=>{
