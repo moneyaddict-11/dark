@@ -56,15 +56,10 @@ async function brainOnce(prompt, lang, model = 'llama') {
   return 'Brain offline';
 }
 async function brain(prompt, lang) {
-  brainQueue = brainQueue.then(async () => {
-    const wait = Math.max(0, 0 - (Date.now() - lastBrainAt)); // keyed: no gap
-    if (wait) await new Promise(r => setTimeout(r, wait));
-    lastBrainAt = Date.now();
-    let out = await brainOnce(prompt, lang);
-    if (/Free limit reached/i.test(out)) { await new Promise(r => setTimeout(r, 47000)); lastBrainAt = Date.now(); out = await brainOnce(prompt, lang) }
-    return out;
-  });
-  return brainQueue;
+  lastBrainAt = Date.now();
+  let out = await brainOnce(prompt, lang);
+  if (/Free limit reached/i.test(out)) { await new Promise(r => setTimeout(r, 47000)); lastBrainAt = Date.now(); out = await brainOnce(prompt, lang) }
+  return out;
 }
 
 // ─── TOOLS ──────────────────────────────────────────────────────────────────
