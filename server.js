@@ -217,6 +217,11 @@ const srv = http.createServer(async (req, res) => {
   if (u.pathname === '/api/control' && req.method === 'POST') { if (body.code !== MASTER_CODE) return send({ error: 'Code si sahihi' }, 403); if (body.action === 'stop') engineOn = false; if (body.action === 'start') engineOn = true; if (body.action === 'scan') evolveTick(); return send({ ok: true, engineOn }) }
   if (u.pathname === '/api/admin' && req.method === 'GET') { if (req.headers['x-admin-key'] !== ADMIN_KEY) return send({ error: 'Admin' }, 401); return send({ users: db.users.length, paid: db.users.filter(x => x.paid).length, revenue: db.users.filter(x => x.paid).length * 10000, payments: [], usersList: db.users, evolutions: db.evolutions, engineOn, lastScan, memory: db.memory.slice(0, 10) }) }
   if (u.pathname === '/api/debug' && req.method === 'GET') return send({ keySet: !!KEY, keyPrefix: KEY.slice(0, 4), lastBrainAt, engineOn, lastScan });
+  if (u.pathname === '/api/brain/probe2' && req.method === 'GET') {
+    const t0 = Date.now();
+    const out = await brainOnce('Say OK', 'en');
+    return send({ out, ms: Date.now() - t0, key: KEY.slice(0, 6) + '...len=' + KEY.length });
+  }
   if (u.pathname === '/api/brain/probe' && req.method === 'GET') {
     const results = [];
     for (const m of ['llama', 'openai', 'deepseek', 'gpt-5.4-nano', 'openai-fast', 'mistral', 'qwen-coder']) {
