@@ -31,8 +31,8 @@ async function brainOnce(prompt,lang){
       try{
         const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json',...(process.env.POLLINATIONS_API_KEY?{Authorization:'Bearer '+process.env.POLLINATIONS_API_KEY}:{})},body:JSON.stringify({model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(60000)});
         let t=(await r.text()).trim();
-        if(r.status===503||/SERVICE_UNAVAILABLE|Free limit reached/i.test(t)){await new Promise(r2=>setTimeout(r2,12000*(attempt+1)));continue}
-        try{const j=JSON.parse(t);if(j.reply)return j.reply;if(j.message)return j.message}catch(e){}
+        if(r.status!==200||/SERVICE_UNAVAILABLE|Free limit reached/i.test(t)){await new Promise(r2=>setTimeout(r2,r.status===404?2000:12000*(attempt+1)));continue}
+        try{const j=JSON.parse(t);if(j.reply)return j.reply}catch(e){}
         return t;
       }catch(e){await new Promise(r2=>setTimeout(r2,5000))}
     }
