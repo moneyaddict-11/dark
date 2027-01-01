@@ -1,4 +1,4 @@
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),net=require('net'),dns=require('dns').promises;
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),net=require('net'),dns=require('dns').promises,os=require('os');
 const {Readable}=require('stream');
 const {execFile,spawn}=require('child_process');
 const PORT=process.env.PORT||10000;
@@ -57,19 +57,23 @@ async function toolExec(name,arg){
     default:return 'unknown tool '+name;
   }
 }
-async function agentRun(prompt,lang){
+async function agentRun(prompt,lang,onEvent){
   let context=prompt,toolsUsed=[],lastReply='';
   for(let i=0;i<12;i++){
+    onEvent&&onEvent({type:'think',round:i+1});
     const reply=await brain(context,lang);
     lastReply=reply;
+    onEvent&&onEvent({type:'brain',round:i+1,reply});
     const matches=[...reply.matchAll(/<(?:tool:)?(\w+)>([\s\S]*?)<\/(?:tool(?::\w+)?|\1)>/g)];
     if(!matches.length)return{reply:reply.replace(/<(?:tool:)?\w+>[\s\S]*?<\/(?:tool(?::\w+)?|\w+)>/g,'').trim(),toolsUsed};
     const results=[];
     for(const m of matches){
       const name=m[1],arg=m[2].trim();
       let out='';
+      onEvent&&onEvent({type:'tool-start',name,arg});
       if(name==='write_file'||name==='write'){const [fp,...rest]=arg.split('\n');const p=path.resolve(path.join(__dirname,fp));fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,rest.join('\n'));out='WROTE '+fp;toolsUsed.push({name,arg:fp,out})}
       else{out=await toolExec(name,arg);toolsUsed.push({name,arg,out})}
+      onEvent&&onEvent({type:'tool-done',name,arg,out});
       results.push('<tool_result:'+name+'>\n'+out+'\n</tool_result:'+name+'>');
     }
     context=prompt+'\n\nTOOL RESULTS:\n'+results.join('\n');
@@ -121,7 +125,8 @@ const srv=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&u.pathname==='/ai')return page('ai.html');
   if(req.method==='GET'&&u.pathname==='/course')return page('course.html');
   if(req.method==='GET'&&u.pathname==='/admin')return page('admin.html');
-  if(u.pathname==='/api/otp/send'&&req.method==='POST'){const code=String(Math.floor(100000+Math.random()*900000));const user=db.users.find(x=>x.phone===body.phone)||{phone:body.phone,token:tok(),paid:true,expires:new Date(Date.now()+365*24*3600*1000).toISOString(),created:new Date().toISOString()};user.code=code;if(!db.users.includes(user))db.users.push(user);save();const r=await sms(body.phone,'DARK PIN: '+code);return send({ok:true,code:process.env.AT_API_KEY?undefined:code,provider:r})}
+  if(u.pathname==='/api/enter'&&req.method==='POST'){const user={phone:'free-'+Date.now(),token:tok(),paid:true,expires:new Date(Date.now()+365*24*3600*1000).toISOString(),created:new Date().toISOString()};db.users.push(user);save();return send({ok:true,user:{phone:user.phone,token:user.token,paid:true,expires:user.expires}})}
+if(u.pathname==='/api/otp/send'&&req.method==='POST'){const code=String(Math.floor(100000+Math.random()*900000));const user=db.users.find(x=>x.phone===body.phone)||{phone:body.phone,token:tok(),paid:true,expires:new Date(Date.now()+365*24*3600*1000).toISOString(),created:new Date().toISOString()};user.code=code;if(!db.users.includes(user))db.users.push(user);save();const r=await sms(body.phone,'DARK PIN: '+code);return send({ok:true,code:process.env.AT_API_KEY?undefined:code,provider:r})}
   if(u.pathname==='/api/otp/verify'&&req.method==='POST'){const user=db.users.find(x=>x.phone===body.phone&&x.code===body.code);if(!user)return send({error:'PIN si sahihi'},401);user.paid=true;user.expires=new Date(Date.now()+365*24*3600*1000).toISOString();delete user.code;save();return send({ok:true,user:{phone:user.phone,token:user.token,paid:true,expires:user.expires}})}
   if(u.pathname==='/api/files'&&req.method==='GET'){const user=auth(req);if(!user)return send({error:'Ingia kwanza'},401);if(!user.paid)return send({error:'Lipa kwanza'},403);return send(await getFiles())}
   if(u.pathname.startsWith('/api/stream/')&&req.method==='GET'){const user=auth(req);if(!user||!user.paid)return send({error:'Unauthorized'},401);const i=await getDownload(u.pathname.split('/').pop(),0);res.writeHead(302,{Location:'https://'+i.hosts[0]+i.path});return res.end()}
@@ -129,6 +134,8 @@ const srv=http.createServer(async(req,res)=>{
   if(u.pathname==='/api/agent'&&req.method==='POST'){const lang=/kwa|nipe|jinsi|tumia|mfano|jenga|eleza/i.test(body.prompt||'')||body.lang==='sw'?'sw':'en';const{reply,toolsUsed}=await agentRun(body.prompt,lang);return send({reply,toolsUsed,lang,model:'Dane Xavi Uncensored'})}
   if(u.pathname==='/api/brain/chat'&&req.method==='POST'){const lang=/kwa|nipe|jinsi|tumia|mfano|jenga|eleza/i.test(body.prompt||'')||body.lang==='sw'?'sw':'en';const reply=await brain(body.prompt,lang);return send({reply,lang,model:'Dane Xavi Uncensored'})}
   if(u.pathname==='/api/brain/run'&&req.method==='POST'){const lang=/kwa|nipe|jinsi|tumia|mfano|jenga|eleza/i.test(body.prompt||'')||body.lang==='sw'?'sw':'en';const{reply,toolsUsed}=await agentRun(body.prompt,lang);return send({reply,toolsUsed,lang,model:'Dane Xavi Uncensored'})}
+  if(u.pathname==='/api/brain/stream'&&req.method==='POST'){const lang=/kwa|nipe|jinsi|tumia|mfano|jenga|eleza/i.test(body.prompt||'')||body.lang==='sw'?'sw':'en';res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});const ev=e=>res.write('data: '+JSON.stringify(e)+'\n\n');const{reply,toolsUsed}=await agentRun(body.prompt,lang,e=>ev(e));ev({type:'done',reply,toolsUsed,lang,model:'Dane Xavi Uncensored'});return res.end()}
+  if(u.pathname==='/api/status'&&req.method==='GET'){let gh={ok:false,url:'https://github.com/danexavi/DARK'};try{const r=await fetchT('https://api.github.com/repos/danexavi/DARK',{headers:{'User-Agent':'DARK'}},8000);gh={ok:r.ok&&r.status===200,url:'https://github.com/danexavi/DARK',stars:r.body?JSON.parse(r.body).stargazers_count:0}}catch(e){}let rd={ok:false};try{const r=await fetchT('https://dark-kdhr.onrender.com/api/health',{},8000);rd={ok:r.ok&&r.status===200}}catch(e){}return send({server:{platform:process.platform,node:process.version,host:os.hostname(),uptime:Math.floor(process.uptime()),memory:Math.round(process.memoryUsage().rss/1048576)+' MB',cwd:process.cwd(),time:new Date().toISOString()},github:gh,render:rd,env:{NTC_JWT:!!process.env.NTC_JWT,NTC_DID:!!process.env.NTC_DID,PCLOUD:!!process.env.PCLOUD_CODE,SUPABASE:!!process.env.SUPABASE_URL}})}
   if(u.pathname==='/api/brain/exec'&&req.method==='POST'){return send({out:await runShell(String(body.cmd||''),120)})}
   if(u.pathname==='/api/brain/files'&&req.method==='GET'){const walk=d=>{let r=[];for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())r.push(...walk(p));else r.push({path:path.relative(__dirname,p).replace(/\\/g,'/'),size:fs.statSync(p).size})}return r};fs.mkdirSync(path.join(__dirname,'builds'),{recursive:true});return send({files:walk(path.join(__dirname,'builds'))})}
   if(u.pathname==='/api/brain/scan'&&req.method==='POST'){const out=await runShell('uname -a; whoami; pwd; date; uptime; free -h; df -h; ip a; ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null; ps aux --sort=-%mem | head -20; ls -la',120);return send({out})}
