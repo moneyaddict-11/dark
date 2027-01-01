@@ -217,6 +217,17 @@ const srv = http.createServer(async (req, res) => {
   if (u.pathname === '/api/control' && req.method === 'POST') { if (body.code !== MASTER_CODE) return send({ error: 'Code si sahihi' }, 403); if (body.action === 'stop') engineOn = false; if (body.action === 'start') engineOn = true; if (body.action === 'scan') evolveTick(); return send({ ok: true, engineOn }) }
   if (u.pathname === '/api/admin' && req.method === 'GET') { if (req.headers['x-admin-key'] !== ADMIN_KEY) return send({ error: 'Admin' }, 401); return send({ users: db.users.length, paid: db.users.filter(x => x.paid).length, revenue: db.users.filter(x => x.paid).length * 10000, payments: [], usersList: db.users, evolutions: db.evolutions, engineOn, lastScan, memory: db.memory.slice(0, 10) }) }
   if (u.pathname === '/api/debug' && req.method === 'GET') return send({ keySet: !!KEY, keyPrefix: KEY.slice(0, 4), lastBrainAt, engineOn, lastScan });
+  if (u.pathname === '/api/brain/probe' && req.method === 'GET') {
+    const results = [];
+    for (const m of ['llama', 'openai', 'deepseek', 'gpt-5.4-nano', 'openai-fast', 'mistral', 'qwen-coder']) {
+      const t0 = Date.now();
+      try {
+        const r = await fetch('https://gen.pollinations.ai/text', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ model: m, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(30000) });
+        results.push({ model: m, status: r.status, ms: Date.now() - t0, body: (await r.text()).slice(0, 120) });
+      } catch (e) { results.push({ model: m, err: e.message, ms: Date.now() - t0 }) }
+    }
+    return send({ results });
+  }
   return send({ ok: true, service: 'DARK — Dane Xavi Dark Model', founder: 'Dane Xavi', code: MASTER_CODE });
 });
 srv.listen(PORT, () => console.log('DARK http://localhost:' + PORT));
