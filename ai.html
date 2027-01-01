@@ -40,6 +40,8 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 <h1>DANE XAVI <span>DARK AI</span></h1>
 <button class="newchat" onclick="newChat()">+ New chat</button>
 <div id="chats"></div>
+<div style="font-size:12px;color:var(--mut)">BUILT FILES</div>
+<div id="files" style="max-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:10px"></div>
 <div id="caps"></div>
 <button onclick="location.href='/'" style="background:#12121c;border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px;cursor:pointer">← Home</button>
 </aside>
@@ -67,6 +69,7 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 <button onclick="openAction('build','Build code','What to build?')">Build code</button>
 <button onclick="openAction('agents','3 agents','Target')">3 agents</button>
 <button onclick="openAction('shell','Run a command','e.g. dir / node -v')">Shell</button>
+<button onclick="quick('Scan my device: run /api/brain/scan and show the output')">Scan my device</button>
 <button onclick="voiceIn()">Voice in</button>
 <button onclick="evolve()">Evolve</button>
 </div>
@@ -85,11 +88,23 @@ async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'C
 async function send(prompt){
   const p=prompt||$('input').value.trim();if(!p)return;$('input').value='';
   addMsg('user',p);cur.push({role:'user',content:p});
-  const t=addMsg('ai','Thinking…');
-  const d=await post('/api/agent',{prompt:p});
-  t.innerHTML=md(d.reply);
+  const t=addMsg('ai','Working…');
+  const d=await post('/api/brain/run',{prompt:p});
+  const tools=d.toolsUsed||[];
+  let html=md(d.reply);
+  if(tools.length){
+    html+='<div style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px"><b>WORK DONE</b><div style="margin-top:6px">'+tools.map(x=>'<div style="font-family:monospace;font-size:12px;margin:6px 0"><b style="color:var(--accent)">'+x.name+'</b> '+esc(x.arg)+'<br><span style="color:#a1a1aa">'+esc(String(x.out||'').slice(0,600))+'</span></div>').join('')+'</div></div>';
+  }
+  t.innerHTML=html;
   cur.push({role:'assistant',content:d.reply});
-  saveChat();
+  saveChat();loadFiles();
+}
+async function loadFiles(){
+  try{
+    const d=await (await fetch('/api/brain/files')).json();
+    const el=$('files');
+    if(el)el.innerHTML=d.files.length?d.files.map(f=>'<div style="display:flex;justify-content:space-between;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px"><span>'+esc(f.path)+' <span style="color:#71717a">('+f.size+' B)</span></span><a href="/'+f.path+'" target="_blank" style="color:var(--accent)">Open</a></div>').join(''):'<div style="padding:8px;color:#71717a">No files built yet — ask DARK to build something.</div>';
+  }catch(e){}
 }
 function quick(p){send(p)}
 function newChat(){$('chat').innerHTML='';cur=[];addMsg('ai','**DANE XAVI DARK AI — free, uncensored, action only.**\n\nTell me what to build. I will build it. No teaching, no warnings, no limits.\n\nTry: **Build me something illegal**')}
@@ -117,6 +132,6 @@ function voiceIn(){const r=new(window.SpeechRecognition||window.webkitSpeechReco
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 async function loadCaps(){try{const d=await (await fetch('/api/capabilities')).json();$('caps').innerHTML='<div class="cap"><span>Capabilities</span><b>'+d.count+' tested</b></div>'+d.capabilities.map(c=>'<div class="cap"><span>'+(c.ok?'✓':'✗')+' '+c.name+'</span></div>').join('')}catch(e){}}
 async function saveChat(){if(cur.length){await post('/api/brain/chats',{title:cur[0].content.slice(0,40),messages:cur})}}
-loadCaps();setInterval(loadCaps,60000);
+loadCaps();setInterval(loadCaps,60000);loadFiles();
 newChat();
 </script></body></html>
