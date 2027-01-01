@@ -9,6 +9,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: NTC_JWT
+        sync: false
+      - key: NTC_DID
+        sync: false
       - key: PCLOUD_CODE
         sync: false
       - key: PCLOUD_FOLDER

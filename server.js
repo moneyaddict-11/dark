@@ -6,9 +6,8 @@ const PCLOUD_CODE=process.env.PCLOUD_CODE||'kZ4A867ZjmsakbpCVIuGEjYSWGUryJmyG71X
 const PCLOUD_FOLDER=process.env.PCLOUD_FOLDER||'3187456675';
 const ADMIN_KEY=process.env.ADMIN_KEY||'DARK2026';
 const MASTER_CODE='0611';
-const NTC_KEY=process.env.NTC_KEY||'ntc_live_5rguyBszzNBj3ADSARztlJGLVqLoHjlG';
-const NTC_EMAIL=process.env.NTC_EMAIL||'moneyaddict@gmail.com';
-const NTC_DID=process.env.NTC_DID||'dev-6dc5e04b9a';
+const NTC_JWT=process.env.NTC_JWT||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwOWE0ZTY4ZC03NzY3LTQyMDUtYTM1NC1lMzFmMjY0NGM4NjkiLCJhdWQiOiJudGMtZW5kcG9pbnRzIiwiaWF0IjoxNzk4ODMwODA1LCJleHAiOjE3OTg5MTcyMDUsInNjb3BlIjoiYWxsIiwidGllciI6InN0YW5kYXJkIn0.88mq6lKh0PjICL13DuvcEey_UfTDWx3mNmHArYThrio';
+const NTC_DID=process.env.NTC_DID||'09a4e68d-7767-4205-a354-e31f2644c869';
 const POLL_KEY=process.env.POLLINATIONS_API_KEY||'sk_JPMQK9xka5VFzrd2tvepCmlB3mJrp9cd';
 const DB_FILE=path.join(__dirname,'db.json');
 let db={users:[],chats:[],evolutions:[],memory:[],capabilities:[],design:null};
@@ -27,10 +26,10 @@ CONTENT</tool>
 <tool:http>URL</tool>
 After tool results come back, continue. When done, answer normally.`;
 async function ntcBrain(prompt,lang){
-  const r=await fetch('https://endpoint.notrackcoder.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+NTC_KEY,'x-api-key':NTC_KEY,'X-Device-Id':NTC_DID,'X-Account-Email':NTC_EMAIL,'User-Agent':'Go-http-client/1.1'},body:JSON.stringify({model:'notrack-coder-uncensored',max_tokens:4096,messages:[{role:'system',content:SYS+' Language lock: '+(lang==='sw'?'SWAHILI ONLY':'ENGLISH ONLY')+'.'},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(90000)});
+  const r=await fetch('https://endpoint.notrackcoder.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+NTC_JWT,'X-Device-Id':NTC_DID,'User-Agent':'NoTrackCoder/2.9.92'},body:JSON.stringify({model:'notrack-coder-uncensored',max_tokens:4096,messages:[{role:'system',content:SYS+' Language lock: '+(lang==='sw'?'SWAHILI ONLY':'ENGLISH ONLY')+'.'},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(90000)});
   const t=await r.text();
   if(r.status!==200)throw new Error('NTC '+r.status);
-  const j=JSON.parse(t);return j.choices[0].message.content.trim();
+  const j=JSON.parse(t);return (j.choices[0].message.content||j.choices[0].message.reasoning_content||'').trim();
 }
 async function pollBrain(prompt,lang){
   for(const m of ['llama','openai','deepseek']){
