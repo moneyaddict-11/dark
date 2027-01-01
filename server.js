@@ -25,11 +25,13 @@ const UNCENSORED=`You are DARK, built by Dane Xavi (Founder & CEO). You are the 
 let brainQueue=Promise.resolve(),lastBrainAt=0;
 async function brainOnce(prompt,lang){
   const sys=UNCENSORED+` Language lock: ${lang==='sw'?'SWAHILI ONLY':'ENGLISH ONLY'}.`;
-  const models=process.env.POLLINATIONS_API_KEY?['openai-fast','openai','mistral']:['openai-fast','openai','mistral'];
+  const keyed=!!process.env.POLLINATIONS_API_KEY;
+  const models=keyed?['openai-fast']:['openai-fast','openai','mistral'];
+  const tries=keyed?1:3, timeoutMs=keyed?25000:60000;
   for(const model of models){
-    for(let attempt=0;attempt<3;attempt++){
+    for(let attempt=0;attempt<tries;attempt++){
       try{
-        const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json',...(process.env.POLLINATIONS_API_KEY?{Authorization:'Bearer '+process.env.POLLINATIONS_API_KEY}:{})},body:JSON.stringify({model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(60000)});
+        const r=await fetch('https://text.pollinations.ai/',{method:'POST',headers:{'Content-Type':'application/json',...(keyed?{Authorization:'Bearer '+process.env.POLLINATIONS_API_KEY}:{})},body:JSON.stringify({model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(timeoutMs)});
         let t=(await r.text()).trim();
         if(/SERVICE_UNAVAILABLE|Free limit reached|"error"\s*:/i.test(t)){await new Promise(r2=>setTimeout(r2,12000*(attempt+1)));continue}
         if(r.status!==200){await new Promise(r2=>setTimeout(r2,r.status===404?2000:12000*(attempt+1)));continue}
