@@ -43,10 +43,10 @@ async function brainOnce(prompt,lang){
   // Last resort: GET endpoint
   try{const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt+' (Answer in '+(lang==='sw'?'Swahili':'English')+')')+'?model=openai&token='+encodeURIComponent(process.env.POLLINATIONS_API_KEY||''), {signal:AbortSignal.timeout(60000)});return (await r.text()).trim()}catch(e){return 'Brain offline: '+e.message}
 }
-function brain(prompt,lang){
+async function brain(prompt,lang){
+  if(process.env.POLLINATIONS_API_KEY)return brainOnce(prompt,lang);
   brainQueue=brainQueue.then(async()=>{
-    const gap=process.env.POLLINATIONS_API_KEY?0:47000;
-    const wait=Math.max(0,gap-(Date.now()-lastBrainAt));if(wait)await new Promise(r=>setTimeout(r,wait));
+    const wait=Math.max(0,47000-(Date.now()-lastBrainAt));if(wait)await new Promise(r=>setTimeout(r,wait));
     lastBrainAt=Date.now();let out=await brainOnce(prompt,lang);
     if(/Free limit reached/i.test(out)){await new Promise(r=>setTimeout(r,47000));lastBrainAt=Date.now();out=await brainOnce(prompt,lang)}
     return out});
@@ -125,6 +125,7 @@ const srv=http.createServer(async(req,res)=>{
   if(u.pathname==='/api/evolve/approve'&&req.method==='POST'){if(body.code!==MASTER_CODE)return send({error:'Code si sahihi — 0611 tu'},403);const e=db.evolutions.find(x=>x.id===body.id);if(e){e.status='approved';save()}return send({ok:true})}
   if(u.pathname==='/api/control'&&req.method==='POST'){if(body.code!==MASTER_CODE)return send({error:'Code si sahihi'},403);if(body.action==='stop')engineOn=false;if(body.action==='start')engineOn=true;if(body.action==='scan')evolveTick();return send({ok:true,engineOn})}
   if(u.pathname==='/api/admin'&&req.method==='GET'){if(req.headers['x-admin-key']!==ADMIN_KEY)return send({error:'Admin'},401);return send({users:db.users.length,paid:db.users.filter(x=>x.paid).length,revenue:db.users.filter(x=>x.paid).length*10000,payments:[],usersList:db.users,evolutions:db.evolutions,engineOn,lastScan,memory:db.memory.slice(0,10)})}
+  if(u.pathname==='/api/debug'&&req.method==='GET')return send({keySet:!!process.env.POLLINATIONS_API_KEY,keyPrefix:(process.env.POLLINATIONS_API_KEY||'').slice(0,4),lastBrainAt,engineOn,lastScan});
   return send({ok:true,service:'DARK — Super Brain',founder:'Dane Xavi',code:MASTER_CODE});
 });
 srv.listen(PORT,()=>console.log('DARK http://localhost:'+PORT));
