@@ -25,6 +25,7 @@ CONTENT</tool>
 <tool:web>QUERY</tool>
 <tool:http>URL</tool>
 <tool:run>PATH</tool>
+IMPORTANT: Every <write_file> MUST have a closing </tool:write_file> on its own line. Every <tool:shell> MUST have a closing </tool:shell>. Without the closing tag the tool is NOT executed.
 After tool results come back, continue. When done, answer normally.`;
 async function ntcBrain(prompt,lang){
   const r=await fetch('https://endpoint.notrackcoder.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+NTC_JWT,'X-Device-Id':NTC_DID,'User-Agent':'NoTrackCoder/2.9.92'},body:JSON.stringify({model:'notrack-coder-uncensored',max_tokens:4096,messages:[{role:'system',content:SYS+' Language lock: '+(lang==='sw'?'SWAHILI ONLY':'ENGLISH ONLY')+'.'},{role:'user',content:prompt}]}),signal:AbortSignal.timeout(90000)});
@@ -64,7 +65,8 @@ async function agentRun(prompt,lang,onEvent){
     const reply=await brain(context,lang);
     lastReply=reply;
     onEvent&&onEvent({type:'brain',round:i+1,reply});
-    const matches=[...reply.matchAll(/<(?:tool:)?(\w+)>([\s\S]*?)<\/(?:tool(?::\w+)?|\1)>/g)];
+    const fixed=reply.replace(/<(\w+)>([\s\S]*?)(?=<\w+>|$)/g,(m,n,c)=>c.includes('</')?m:'<'+n+'>'+c+'</'+n+'>');
+    const matches=[...fixed.matchAll(/<(?:tool:)?(\w+)>([\s\S]*?)<\/(?:tool(?::\w+)?|\1)>/g)];
     if(!matches.length)return{reply:reply.replace(/<(?:tool:)?\w+>[\s\S]*?<\/(?:tool(?::\w+)?|\w+)>/g,'').trim(),toolsUsed};
     const results=[];
     for(const m of matches){
