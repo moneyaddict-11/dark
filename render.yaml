@@ -3,7 +3,7 @@ services:
     name: dark
     env: node
     plan: free
-    buildCommand: npm install
+    buildCommand: apt-get update -qq && apt-get install -y -qq nmap curl dig openssl git && npm install
     startCommand: node server.js
     healthCheckPath: /
     envVars:
