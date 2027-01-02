@@ -58,12 +58,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function md(t){return esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,'<pre><code>$2<\/code><\/pre>').replace(/\*\*(.+?)\*\*/g,'<b>$1<\/b>').replace(/\n/g,'<br>')}
 function addMsg(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('chat').appendChild(d);d.scrollIntoView({behavior:'smooth'});return d}
-let curJob=null,busy=false;
-function renderMsg(t,streaming,streamed,steps){
-  if(streaming)t.innerHTML='<span class="spinner"></span>'+md(streamed);
-  else if(steps.length)t.innerHTML='<div style="font-family:JetBrains Mono,monospace;font-size:clamp(13px,2.5vw,15px);display:flex;flex-direction:column;gap:8px">'+steps.join('')+'</div>';
-  else t.innerHTML='<span class="spinner"></span>Connecting…';
-}
+let history=[],curJob=null,busy=false,finished=false;
 async function send(prompt){
   const p=prompt||$('input').value.trim();if(!p||busy)return;busy=true;$('input').value='';
   addMsg('user',esc(p));
@@ -71,9 +66,14 @@ async function send(prompt){
   const tick=setInterval(()=>{$('timer').textContent='⏱ '+((Date.now()-t0)/1000).toFixed(1)+'s'},100);
   const t=addMsg('ai','<span class="spinner"></span>Connecting…');
   $('send').style.display='none';$('stopbtn').style.display='block';
-  const steps=[];let streamed='',streaming=false;
+  finished=false;
+  const steps=[];let streamed='',streaming=false,finalReply='';
+  const render=()=>{if(finished){t.innerHTML=md(finalReply);return}
+    if(streaming)t.innerHTML='<span class="spinner"></span>'+md(streamed);
+    else if(steps.length)t.innerHTML='<span class="spinner"></span><div style="font-family:JetBrains Mono,monospace;font-size:clamp(13px,2.5vw,15px);display:flex;flex-direction:column;gap:8px">'+steps.join('')+'</div>';
+    else t.innerHTML='<span class="spinner"></span>Connecting…'};
   try{
-    const r=await fetch('/api/brain/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});
+    const r=await fetch('/api/brain/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p,history})});
     const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
     while(true){
       const {done,value}=await reader.read();if(done)break;
@@ -82,13 +82,13 @@ async function send(prompt){
       for(const ln of lines){
         if(!ln.trim())continue;
         const e=JSON.parse(ln.replace(/^data: /,''));
-        if(e.type==='token'){streaming=true;streamed+=e.tok;renderMsg(t,true,streamed,steps)}
+        if(e.type==='token'){streaming=true;streamed+=e.tok;render()}
         else if(e.type==='think')steps.push('<div>● Stage '+e.round+' — thinking…</div>');
         else if(e.type==='brain')steps.push('<div style="opacity:.9">🧠 '+esc(String(e.reply).slice(0,140).replace(/\n/g,' '))+'…</div>');
         else if(e.type==='tool-start')steps.push('<div style="color:#fde68a">▸ Running '+e.name+' '+esc(String(e.arg).slice(0,90))+'…</div>');
         else if(e.type==='tool-done')steps.push('<div>✓ '+e.name+' done — '+esc(String(e.out||'').slice(0,200))+'</div>');
-        else if(e.type==='done'){curJob=e.jobId;clearInterval(tick);$('timer').textContent='done in '+((Date.now()-t0)/1000).toFixed(1)+'s';t.innerHTML=md(e.reply)}
-        renderMsg(t,streaming,streamed,steps);
+        else if(e.type==='done'){curJob=e.jobId;clearInterval(tick);$('timer').textContent='done in '+((Date.now()-t0)/1000).toFixed(1)+'s';finalReply=e.reply;finished=true;history.push({role:'user',content:p},{role:'assistant',content:e.reply});render()}
+        render();
       }
     }
   }catch(err){clearInterval(tick);t.innerHTML='<b>Error:</b> '+esc(err.message)}
@@ -100,7 +100,7 @@ async function uploadFile(inp){
   const f=inp.files[0];if(!f)return;
   const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(f)});
   const d=await (await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,data})})).json();
-  addMsg('ai','**Uploaded:** '+esc(d.url||d.error));
+  send('I uploaded a file: '+f.name+' ('+f.size+' bytes) at '+d.url+'. Use it now.');
 }
 function toggleLogin(){$('loginbar').style.display=$('loginbar').style.display==='block'?'none':'block'}
 async function auth(path){
