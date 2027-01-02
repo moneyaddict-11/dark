@@ -1,14 +1,14 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DANE XAVI DARK — ADMIN</title><style>
-*{margin:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;padding:20px;color:#fff;background:linear-gradient(135deg,#312e81,#7c3aed 45%,#db2777 80%,#f59e0b);background-attachment:fixed;min-height:100dvh}
-header{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}header a{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:10px;font-weight:600}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
-.card{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:18px;text-align:center}
-.card b{font-size:28px;display:block}
-input{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:10px;margin:4px}
-button{background:#fff;color:#7c3aed;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer}
-pre{background:rgba(0,0,0,.4);padding:16px;border-radius:12px;overflow:auto;font-size:13px}
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SUPER DARK AI — Admin</title><style>
+*{margin:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;padding:20px;color:#e8eaef;background:#0f1115;min-height:100dvh}
+header{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}header a{color:#e8eaef;text-decoration:none;background:#171a21;border:1px solid #2a2f3b;padding:8px 14px;border-radius:10px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.card{background:#171a21;border:1px solid #2a2f3b;border-radius:12px;padding:16px;text-align:center}
+.card b{font-size:26px;display:block}
+input{background:#1e222c;border:1px solid #2a2f3b;color:#e8eaef;border-radius:8px;padding:10px;margin:4px}
+button{background:#7c5cff;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+pre{background:#0b0d11;padding:16px;border-radius:12px;overflow:auto;font-size:13px}
 </style></head><body>
-<header><a href="/">← DANE XAVI DARK</a><h1>Admin Dashboard</h1></header>
+<header><a href="/">← SUPER DARK AI</a><h1>Admin</h1></header>
 <input id="key" type="password" placeholder="Admin key (DARK2026)"><button onclick="load()">Load</button>
 <div class="cards" id="cards"></div>
 <pre id="out">Enter admin key and click Load.</pre>
@@ -17,7 +17,7 @@ const $=id=>document.getElementById(id);
 async function load(){
   const d=await (await fetch('/api/admin',{headers:{'x-admin-key':$('key').value}})).json();
   if(d.error){$('out').textContent=d.error;return}
-  $('cards').innerHTML=[['Users',d.users],['Verified',d.verified],['Payments',d.payments],['Profit (TSH)',d.profit],['Database',d.db?'Supabase':'Local file'],['Email',d.email?'Brevo':'Not wired'],['Brain',d.brain?'Live':'Off']].map(x=>'<div class="card"><b>'+x[1]+'</b>'+x[0]+'</div>').join('');
-  $('out').textContent=JSON.stringify(d.list,null,1);
+  $('cards').innerHTML=[['Users',d.users],['Verified',d.verified],['New (24h)',d.active],['Notrack',d.providers.notrack?'Live':'Off'],['OpenRouter',d.providers.openrouter?'Live':'Off'],['Pollinations',d.providers.pollinations?'Live':'Off'],['DB',d.db?'Supabase':'Local'],['Email',d.email?'Brevo':'Not wired']].map(x=>'<div class="card"><b>'+x[1]+'</b>'+x[0]+'</div>').join('');
+  $('out').textContent='AUDIT:\n'+JSON.stringify(d.audit,null,1)+'\n\nUSERS:\n'+JSON.stringify(d.list,null,1);
 }
 </script></body></html>

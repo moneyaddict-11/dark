@@ -1,33 +1,10 @@
 services:
   - type: web
     name: dark
-    env: node
+    runtime: node
     plan: free
-    buildCommand: apt-get update -qq && apt-get install -y -qq nmap curl dig openssl git && npm install
+    buildCommand: npm install
     startCommand: node server.js
-    healthCheckPath: /
     envVars:
       - key: NODE_VERSION
-        value: "22"
-      - key: NTC_JWT
-        sync: false
-      - key: NTC_DID
-        sync: false
-      - key: PCLOUD_CODE
-        sync: false
-      - key: PCLOUD_FOLDER
-        sync: false
-      - key: ADMIN_KEY
-        sync: false
-      - key: AT_API_KEY
-        sync: false
-      - key: AT_USERNAME
-        sync: false
-      - key: POLLINATIONS_API_KEY
-        sync: false
-      - key: ELEVENLABS_KEY
-        sync: false
-      - key: ELEVENLABS_VOICE
-        sync: false
-      - key: RENDER_EXTERNAL_URL
-        sync: false
+        value: "20"
