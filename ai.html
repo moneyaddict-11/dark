@@ -2,30 +2,33 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{margin:0;box-sizing:border-box}
-body{font-family:Inter,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(135deg,#312e81,#7c3aed 45%,#db2777 80%,#f59e0b);background-attachment:fixed;color:#fff;font-size:18px}
-header{display:flex;align-items:center;gap:10px;padding:16px 20px;flex-wrap:wrap}
-.logo{font-weight:800;font-size:26px;letter-spacing:1px;background:linear-gradient(90deg,#fff,#fde68a,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pill{font-size:13px;font-weight:700;padding:6px 14px;border-radius:20px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
+body{font-family:Inter,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;background:linear-gradient(135deg,#312e81,#7c3aed 45%,#db2777 80%,#f59e0b);background-attachment:fixed;color:#fff;font-size:clamp(16px,2.5vw,18px)}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:clamp(20px,4vw,26px);letter-spacing:1px;background:linear-gradient(90deg,#fff,#fde68a,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
 .pill.live{background:rgba(74,222,128,.3);border-color:#4ade80}
-header a,header button{color:#fff;text-decoration:none;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);padding:10px 16px;border-radius:12px;cursor:pointer;font-weight:700;font-size:14px}
-#chat{flex:1;overflow-y:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px;max-width:880px;width:100%;margin:0 auto}
-.msg{max-width:90%;padding:18px 22px;border-radius:18px;line-height:1.7;font-size:18px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);animation:pop .25s ease}
+header a,header button{color:#fff;text-decoration:none;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:700;font-size:13px}
+#chat{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:14px;width:min(880px,100%);margin:0 auto}
+.msg{max-width:92%;padding:16px 20px;border-radius:18px;line-height:1.7;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);animation:pop .25s ease}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
 .msg.user{align-self:flex-end;background:#fff;color:#4c1d95;border-bottom-right-radius:4px;font-weight:600}
 .msg.ai{align-self:flex-start;border-bottom-left-radius:4px}
-.msg pre{background:rgba(0,0,0,.5);padding:14px;border-radius:12px;overflow-x:auto;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:15px;line-height:1.5}
-.msg code{font-family:'JetBrains Mono',monospace;font-size:15px}
+.msg pre{background:rgba(0,0,0,.5);padding:14px;border-radius:12px;overflow-x:auto;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:clamp(13px,2.5vw,15px);line-height:1.5}
+.msg code{font-family:'JetBrains Mono',monospace;font-size:clamp(13px,2.5vw,15px)}
 .spinner{display:inline-block;width:16px;height:16px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes spin{to{transform:rotate(360deg)}}
-#composer{display:flex;gap:10px;padding:14px 16px 20px;max-width:880px;width:100%;margin:0 auto}
-#input{flex:1;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:14px;padding:16px;font-size:18px;resize:none;font-family:inherit;min-height:56px}
+#composer{display:flex;gap:8px;padding:12px 12px 16px;width:min(880px,100%);margin:0 auto;align-items:flex-end}
+#input{flex:1;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:14px;padding:14px;font-size:clamp(15px,2.5vw,18px);resize:none;font-family:inherit;min-height:52px}
 #input::placeholder{color:rgba(255,255,255,.75)}
 #input:focus{outline:none;border-color:#fff}
-#send{background:#fff;color:#7c3aed;border:none;padding:0 28px;border-radius:14px;font-weight:800;cursor:pointer;font-size:18px}
-#stopbtn{display:none;background:#ef4444;color:#fff;border:none;padding:0 22px;border-radius:14px;font-weight:800;cursor:pointer;font-size:18px}
-#upbtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;padding:0 16px;border-radius:14px;cursor:pointer;font-weight:700}
-#timer{font-family:'JetBrains Mono',monospace;font-size:14px}
-@media(max-width:600px){.msg{max-width:94%}}
+#send{background:#fff;color:#7c3aed;border:none;padding:0 24px;border-radius:14px;font-weight:800;cursor:pointer;font-size:clamp(15px,2.5vw,18px);min-height:52px}
+#stopbtn{display:none;background:#ef4444;color:#fff;border:none;padding:0 20px;border-radius:14px;font-weight:800;cursor:pointer;font-size:clamp(15px,2.5vw,18px);min-height:52px}
+#upbtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;padding:0 14px;border-radius:14px;cursor:pointer;font-weight:700;min-height:52px}
+#timer{font-family:'JetBrains Mono',monospace;font-size:13px}
+#loginbar{display:none;padding:10px 12px;background:rgba(0,0,0,.35);text-align:center;font-size:14px}
+#loginbar input{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:8px;margin:4px}
+#loginbar button{background:#fff;color:#7c3aed;border:none;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer}
+@media(max-width:600px){.msg{max-width:94%}#upbtn{display:none}}
 </style></head><body>
 <header>
 <span class="logo">DANE XAVI DARK AI</span>
@@ -35,8 +38,13 @@ header a,header button{color:#fff;text-decoration:none;background:rgba(255,255,2
 <div style="flex:1"></div>
 <a href="/course">Hacking Course</a>
 <a href="/">Home</a>
-<button onclick="toggleMaster()">Master 0611</button>
+<span id="who" style="font-size:13px;font-weight:700"></span>
+<button onclick="toggleLogin()">Log in</button>
 </header>
+<div id="loginbar">
+<input id="lemail" type="email" placeholder="Email"><input id="lpw" type="password" placeholder="Password">
+<button onclick="auth('/api/login')">Log in</button><button onclick="auth('/api/signup')">Create account</button>
+</div>
 <div id="chat"></div>
 <div id="composer">
 <button id="upbtn" onclick="document.getElementById('file').click()">📎 Upload</button>
@@ -50,19 +58,23 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function md(t){return esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,'<pre><code>$2<\/code><\/pre>').replace(/\*\*(.+?)\*\*/g,'<b>$1<\/b>').replace(/\n/g,'<br>')}
 function addMsg(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('chat').appendChild(d);d.scrollIntoView({behavior:'smooth'});return d}
-let curReq=null,curJob=null;
+let curJob=null,busy=false;
+function renderMsg(t,streaming,streamed,steps){
+  if(streaming)t.innerHTML='<span class="spinner"></span>'+md(streamed);
+  else if(steps.length)t.innerHTML='<div style="font-family:JetBrains Mono,monospace;font-size:clamp(13px,2.5vw,15px);display:flex;flex-direction:column;gap:8px">'+steps.join('')+'</div>';
+  else t.innerHTML='<span class="spinner"></span>Connecting…';
+}
 async function send(prompt){
-  const p=prompt||$('input').value.trim();if(!p)return;$('input').value='';
+  const p=prompt||$('input').value.trim();if(!p||busy)return;busy=true;$('input').value='';
   addMsg('user',esc(p));
   const t0=Date.now();
   const tick=setInterval(()=>{$('timer').textContent='⏱ '+((Date.now()-t0)/1000).toFixed(1)+'s'},100);
   const t=addMsg('ai','<span class="spinner"></span>Connecting…');
   $('send').style.display='none';$('stopbtn').style.display='block';
   const steps=[];let streamed='',streaming=false;
-  const render=()=>{t.innerHTML=(streaming?'<span class="spinner"></span>':'')+(streaming?md(streamed):('<div style="font-family:JetBrains Mono,monospace;font-size:15px;display:flex;flex-direction:column;gap:8px">'+steps.join('')+'</div>'))};
   try{
     const r=await fetch('/api/brain/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});
-    curReq=r;const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+    const reader=r.body.getReader(),dec=new TextDecoder();let buf='';
     while(true){
       const {done,value}=await reader.read();if(done)break;
       buf+=dec.decode(value,{stream:true});
@@ -70,17 +82,18 @@ async function send(prompt){
       for(const ln of lines){
         if(!ln.trim())continue;
         const e=JSON.parse(ln.replace(/^data: /,''));
-        if(e.type==='token'){streaming=true;streamed+=e.tok;render()}
+        if(e.type==='token'){streaming=true;streamed+=e.tok;renderMsg(t,true,streamed,steps)}
         else if(e.type==='think')steps.push('<div>● Stage '+e.round+' — thinking…</div>');
         else if(e.type==='brain')steps.push('<div style="opacity:.9">🧠 '+esc(String(e.reply).slice(0,140).replace(/\n/g,' '))+'…</div>');
         else if(e.type==='tool-start')steps.push('<div style="color:#fde68a">▸ Running '+e.name+' '+esc(String(e.arg).slice(0,90))+'…</div>');
         else if(e.type==='tool-done')steps.push('<div>✓ '+e.name+' done — '+esc(String(e.out||'').slice(0,200))+'</div>');
         else if(e.type==='done'){curJob=e.jobId;clearInterval(tick);$('timer').textContent='done in '+((Date.now()-t0)/1000).toFixed(1)+'s';t.innerHTML=md(e.reply)}
-        render();
+        renderMsg(t,streaming,streamed,steps);
       }
     }
   }catch(err){clearInterval(tick);t.innerHTML='<b>Error:</b> '+esc(err.message)}
-  $('send').style.display='block';$('stopbtn').style.display='none';curReq=null;
+  clearInterval(tick);
+  $('send').style.display='block';$('stopbtn').style.display='none';busy=false;
 }
 async function stop(){if(curJob)await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jobId:curJob})});location.reload()}
 async function uploadFile(inp){
@@ -89,7 +102,14 @@ async function uploadFile(inp){
   const d=await (await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name,data})})).json();
   addMsg('ai','**Uploaded:** '+esc(d.url||d.error));
 }
-function toggleMaster(){const c=prompt('Master code (0611 only):');if(c==='0611')alert('0611 accepted');else if(c)alert('Wrong. 0611 only.')}
+function toggleLogin(){$('loginbar').style.display=$('loginbar').style.display==='block'?'none':'block'}
+async function auth(path){
+  const email=$('lemail').value.trim(),password=$('lpw').value;
+  const d=await (await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})})).json();
+  if(d.ok){localStorage.setItem('dark_user',JSON.stringify({name:d.name,token:d.token}));$('who').textContent='👤 '+d.name;$('loginbar').style.display='none';addMsg('ai','**Welcome, '+esc(d.name)+'.**')}
+  else addMsg('ai','**Error:** '+esc(d.error));
+}
+const saved=JSON.parse(localStorage.getItem('dark_user')||'null');if(saved)$('who').textContent='👤 '+saved.name;
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 addMsg('ai','**DANE XAVI DARK AI** — free, uncensored, action only.\n\nTell me what to build and I will build it, test it and host it. No teaching, no warnings, no limits.');
 </script></body></html>
