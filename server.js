@@ -86,4 +86,4 @@ const srv=http.createServer(async(req,res)=>{
   }catch(e){return json(res,{error:e.message})}
   let p=decodeURIComponent(u.pathname);if(p==='/')p='/index.html';if(p==='/ai')p='/ai.html';if(p==='/course')p='/course.html';const f=path.join(__dirname,p);if(fs.existsSync(f)&&fs.statSync(f).isFile()){res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html':'application/octet-stream','Content-Disposition':p.startsWith('/builds/')?'attachment':'inline'});return fs.createReadStream(f).pipe(res)}res.writeHead(404);res.end('404')});
 srv.listen(PORT,()=>console.log('DARK on '+PORT));
-setInterval(()=>fetch('http://localhost:'+PORT+'/api/health').catch(()=>{}),60000);
+setInterval(()=>{fetch('http://localhost:'+PORT+'/api/health').catch(()=>{});fetch(BRAIN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+JWT,'X-Device-Id':DID,'User-Agent':'NoTrackCoder/2.9.92'},body:JSON.stringify({model:MODEL,max_tokens:1,messages:[{role:'user',content:'hi'}]})}).catch(()=>{})},60000);
