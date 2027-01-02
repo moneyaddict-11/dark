@@ -11,7 +11,7 @@ async function getDownload(id,fd){const k=id+':'+fd;const h=dlCache.get(k);if(h&
 function run(cmd,args,timeout=90000){return new Promise(r=>execFile(cmd,args,{timeout,env:{...process.env,DEBIAN_FRONTEND:'noninteractive'}},(e,so,se)=>r((so||'')+(se?'\n'+se:'')||e.message)))}
 function runSh(c,timeout=120000){return new Promise(r=>exec(c,{timeout,env:{...process.env,DEBIAN_FRONTEND:'noninteractive'}},(e,so,se)=>r((so||'')+(se?'\n'+se:'')||e.message)))}
 async function brainOnce(history){
-  const r=await fetch('https://api.notrack.top/api/v1/brain/once',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+JWT,'X-Device-Id':DID},body:JSON.stringify({history,stream:false})});
+  const r=await fetch('https://endpoint.notrackcoder.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+JWT,'X-Device-Id':DID,'User-Agent':'NoTrackCoder/2.9.92'},body:JSON.stringify({model:'notrack-coder-uncensored',max_tokens:4096,messages:history}),signal:AbortSignal.timeout(90000)});
   const t=await r.text();if(!r.ok)throw new Error('brain '+r.status+': '+t.slice(0,200));
   const d=JSON.parse(t);return d.choices?.[0]?.message?.content?.trim()||d.reply||d.choices?.[0]?.text?.trim()||JSON.stringify(d);
 }
