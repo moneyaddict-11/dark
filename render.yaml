@@ -2,7 +2,7 @@ services:
   - type: web
     name: dark
     env: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /

@@ -1,29 +1,28 @@
 <!DOCTYPE html><html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DANE XAVI HACKING COURSE</title><style>
-*{margin:0;box-sizing:border-box}body{background:#050507;color:#eee;font-family:system-ui,sans-serif;padding:20px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}header a{color:#38bdf8;text-decoration:none}
+*{margin:0;box-sizing:border-box}body{font-family:system-ui,sans-serif;padding:20px;color:#fff;background:linear-gradient(135deg,#312e81,#7c3aed 45%,#db2777 80%,#f59e0b);background-attachment:fixed;min-height:100dvh}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}header a{color:#fff;text-decoration:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:10px;font-weight:600}
 h1{font-size:28px;letter-spacing:2px}
-#login{background:#111118;border:1px solid #262630;border-radius:16px;padding:20px;max-width:420px}
-input{width:100%;background:#14141c;border:1px solid #2a2a35;color:#eee;border-radius:10px;padding:12px;margin:8px 0}
-button{background:#38bdf8;color:#000;font-weight:700;border:none;padding:12px 18px;border-radius:10px;cursor:pointer;width:100%}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.file{background:#111118;border:1px solid #262630;border-radius:14px;padding:14px}
+.file{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:14px;backdrop-filter:blur(8px)}
 .file b{font-size:14px;word-break:break-word}
-.file span{color:#888;font-size:12px;display:block;margin:6px 0}
-.file a{color:#38bdf8;font-size:13px;margin-right:10px}
-.hidden{display:none}
+.file span{color:rgba(255,255,255,.75);font-size:12px;display:block;margin:6px 0}
+.file a{color:#fff;font-weight:700;font-size:13px;margin-right:10px}
 </style></head><body>
-<header><a href="/">← DANE XAVI DARK</a><h1>Hacking Course</h1></header>
-<div id="login">
-<h3 style="margin-bottom:8px">Hacking Course — BURE</h3>
-<p style="color:#888;font-size:13px;margin-bottom:12px">No number. No PIN. No payment. One tap.</p>
-<button onclick="enter()">▶ INGIA — FREE</button>
-<p id="msg" style="color:#888;font-size:13px;margin-top:10px"></p>
-</div>
-<div id="list" class="hidden"></div>
+<header><a href="/">← DANE XAVI DARK</a><h1>Hacking Course</h1><span style="background:rgba(74,222,128,.3);border:1px solid #4ade80;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700">FREE</span></header>
+<div id="list"><p>Loading course…</p></div>
 <script>
 const $=id=>document.getElementById(id);
-const H=()=>({Authorization:'Bearer '+(localStorage.getItem('dark_token')||'')});
-async function enter(){const d=await (await fetch('/api/enter',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();if(d.user){localStorage.setItem('dark_token',d.user.token);load()}else $('msg').textContent=d.error||'Error'}
-async function load(){const d=await (await fetch('/api/files',{headers:H()})).json();if(d.error){$('login').classList.remove('hidden');return}$('login').classList.add('hidden');const l=$('list');l.classList.remove('hidden');l.innerHTML='';d.files.forEach(f=>{const el=document.createElement('div');el.className='file';el.innerHTML='<b>'+f.name+'</b><span>'+(f.folder||'')+' · '+(f.size?(f.size/1048576).toFixed(1)+' MB':'')+' '+(f.duration?'· '+Math.round(f.duration/1000)+'s':'')+'</span><a href="/api/stream/'+f.fileid+'?token='+localStorage.getItem('dark_token')+'" target="_blank">▶ Tazama</a><a href="/api/download/'+f.fileid+'?token='+localStorage.getItem('dark_token')+'" target="_blank">⬇ Pakua</a>';l.appendChild(el)})}
-if(localStorage.getItem('dark_token'))load();
+(async()=>{
+  try{
+    const d=await (await fetch('/api/files')).json();
+    const l=$('list');
+    if(d.error||!d.files)throw new Error(d.error||'no files');
+    l.innerHTML='';
+    d.files.forEach(f=>{
+      const el=document.createElement('div');el.className='file';
+      el.innerHTML='<b>'+f.name+'</b><span>'+(f.folder||'')+' · '+(f.size?(f.size/1048576).toFixed(1)+' MB':'')+' '+(f.duration?'· '+Math.round(f.duration/1000)+'s':'')+'</span><a href="/api/stream/'+f.fileid+'" target="_blank">▶ Tazama</a><a href="/api/download/'+f.fileid+'" target="_blank">⬇ Pakua</a>';
+      l.appendChild(el);
+    });
+  }catch(e){$('list').innerHTML='<p>Course loading failed: '+e.message+'</p>'}
+})();
 </script></body></html>
