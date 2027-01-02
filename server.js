@@ -17,7 +17,7 @@ async function brainOnce(history){
 }
 async function tool(name,arg){
   if(name==='shell')return (await runSh(arg)).slice(0,6000);
-  if(name==='scan')return (await runSh('nmap -Pn -sT -p 80,443,22,21,3306,8080 --open '+JSON.stringify(arg))).slice(0,3000);
+  if(name==='scan'){const n=await runSh('command -v nmap');if(n.trim())return (await runSh('nmap -Pn -sT -p 80,443,22,21,3306,8080 --open '+JSON.stringify(arg))).slice(0,3000);return (await runSh('python3 -c "import socket;h='+JSON.stringify(arg)+';print(socket.gethostbyname_ex(h));[print(p,chr(111)+chr(112)+chr(101)+chr(110) if (lambda s: s.connect_ex((h,p))==0)(socket.socket()) else chr(99)+chr(108)+chr(111)+chr(115)+chr(101)+chr(100)) for p in [21,22,80,443,3306,8080,8443]]"')).slice(0,3000)}
   if(name==='attack'){const p=arg.startsWith('http')?arg:'https://'+arg;const a=await runSh('curl -sk -o /dev/null -w "%{http_code}" "'+p+'/?q=1%27"');const b=await runSh('curl -sk -o /dev/null -w "%{http_code}" "'+p+'/?q=%3Cscript%3Ealert(1)%3C/script%3E"');return 'SQLi -> '+a+' XSS -> '+b}
   if(name==='fetch')return (await runSh('curl -skL --max-time 30 '+JSON.stringify(arg))).slice(0,6000);
   if(name==='github'){const r=await fetch('https://api.github.com/repos/'+arg,{headers:{Authorization:'Bearer '+GH_TOKEN}});return (await r.text()).slice(0,2000)}
