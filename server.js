@@ -13,7 +13,7 @@ function runSh(c,timeout=120000){return new Promise(r=>exec(c,{timeout,env:{...p
 async function brainOnce(history){
   const r=await fetch('https://api.notrack.top/api/v1/brain/once',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+JWT,'X-Device-Id':DID},body:JSON.stringify({history,stream:false})});
   const t=await r.text();if(!r.ok)throw new Error('brain '+r.status+': '+t.slice(0,200));
-  const d=JSON.parse(t);return typeof d.reply==='string'?d.reply:d.reply&&d.reply.reply||JSON.stringify(d);
+  const d=JSON.parse(t);return d.choices?.[0]?.message?.content?.trim()||d.reply||d.choices?.[0]?.text?.trim()||JSON.stringify(d);
 }
 async function tool(name,arg){
   if(name==='shell')return (await runSh(arg)).slice(0,6000);
