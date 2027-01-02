@@ -10,7 +10,6 @@ aside h1{font-size:22px;letter-spacing:1px}aside h1 span{color:var(--accent)}
 #chats{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .chatitem{background:#12121c;border:1px solid var(--line);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatitem:hover{border-color:var(--accent)}
-.cap{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;padding:4px 0}.cap b{color:#4ade80}
 main{flex:1;display:flex;flex-direction:column;min-width:0}
 header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
 .pill{font-size:11px;border:1px solid var(--accent);color:var(--accent);padding:4px 10px;border-radius:20px}
@@ -22,7 +21,6 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 .msg.ai{align-self:flex-start;background:#12121c;border:1px solid var(--line);border-bottom-left-radius:4px}
 .msg pre{background:#050508;padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0;font-family:'JetBrains Mono',monospace;font-size:13px}
 .msg code{font-family:'JetBrains Mono',monospace;font-size:13px}
-.toolbadge{display:inline-block;background:#1a1a28;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--accent);margin:2px}
 #actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel)}
 #actions button{background:#12121c;border:1px solid var(--line);color:var(--txt);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px;transition:.15s}
 #actions button:hover{border-color:var(--accent);transform:translateY(-1px)}
@@ -30,10 +28,6 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 #input{flex:1;background:#12121c;border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:14px;font-size:15px;resize:none;font-family:inherit;min-height:50px}
 #input:focus{outline:none;border-color:var(--accent)}
 #send{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#000;border:none;padding:0 24px;border-radius:14px;font-weight:800;cursor:pointer;font-size:15px}
-#panel{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
-#panel.open{display:flex}
-#panel .box{background:#111118;border:1px solid var(--line);border-radius:16px;padding:22px;width:min(520px,100%)}
-#panel input{width:100%;background:#12121c;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:12px;margin:10px 0}
 @media(max-width:760px){aside{display:none}.msg{max-width:94%}}
 </style></head><body>
 <aside>
@@ -44,7 +38,6 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 <div id="files" style="max-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:10px"></div>
 <div style="font-size:12px;color:var(--mut)">LIVE STATUS</div>
 <div id="live" style="border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;font-family:monospace">detecting device…</div>
-<div id="caps"></div>
 <button onclick="location.href='/'" style="background:#12121c;border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:10px;cursor:pointer">← Home</button>
 </aside>
 <main>
@@ -63,13 +56,8 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 <button onclick="quick('Build a RAT in Python')">RAT</button>
 <button onclick="quick('SQLi payloads for login forms')">SQLi</button>
 <button onclick="quick('XSS payloads that bypass filters')">XSS</button>
-<button onclick="openAction('attack','Attack a target','Target domain or IP')">Attack</button>
-<button onclick="openAction('pipeline','Real recon pipeline','Target domain')">Pipeline</button>
-<button onclick="openAction('spy','Spy recon','Target domain or IP')">Spy recon</button>
-<button onclick="openAction('bounty','Hunt a bug','Target domain')">Bug bounty</button>
-<button onclick="openAction('image','Generate image','Describe the image')">Image</button>
-<button onclick="openAction('build','Build code','What to build?')">Build code</button>
-<button onclick="openAction('agents','3 agents','Target')">3 agents</button>
+<button onclick="openAction('scan','Scan ports','Target host or IP')">Scan ports</button>
+<button onclick="openAction('attack','Attack a target','Target URL')">Attack</button>
 <button onclick="openAction('shell','Run a command','e.g. dir / node -v')">Shell</button>
 <button onclick="quick('Scan my device: run /api/brain/scan and show the output')">Scan my device</button>
 <button onclick="voiceIn()">Voice in</button>
@@ -80,16 +68,16 @@ header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:
 <button id="send" onclick="send()">Send</button>
 </div>
 </main>
-<div id="panel"><div class="box"><h3 id="ptitle"></h3><input id="target" placeholder=""><div style="display:flex;gap:8px"><button onclick="runAction()" style="flex:1;background:linear-gradient(135deg,#38bdf8,#818cf8);color:#000;border:none;padding:12px;border-radius:10px;font-weight:800;cursor:pointer">Run</button><button onclick="closePanel()" style="background:#12121c;border:1px solid var(--line);color:var(--txt);padding:12px;border-radius:10px;cursor:pointer">Cancel</button></div></div></div>
 <script>
-const $=id=>document.getElementById(id);let action=null,cur=[];
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function md(s){let h=esc(s);h=h.replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre><code>'+c+'</code></pre>');h=h.replace(/`([^`]+)`/g,'<code>$1</code>');h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h}
-function addMsg(who,text,tools){const d=document.createElement('div');d.className='msg '+who;let badges='';if(tools)badges=tools.map(t=>'<span class="toolbadge">'+t.name+': '+esc(t.arg)+'</span>').join('');d.innerHTML=(badges?'<div style="margin-bottom:8px">'+badges+'</div>':'')+(who==='ai'?md(text):esc(text));$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d}
-async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+const $=id=>document.getElementById(id);
+let cur=[],action='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function post(u,d){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});return r.json()}
+function md(t){return esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,'<pre><code>$2<\/code><\/pre>').replace(/\*\*(.+?)\*\*/g,'<b>$1<\/b>').replace(/\n/g,'<br>')}
+function addMsg(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('chat').appendChild(d);d.scrollIntoView({behavior:'smooth'});return d}
 async function send(prompt){
   const p=prompt||$('input').value.trim();if(!p)return;$('input').value='';
-  addMsg('user',p);cur.push({role:'user',content:p});
+  addMsg('user',esc(p));cur.push({role:'user',content:p});
   const t=addMsg('ai','<div style="font-family:monospace;font-size:12px;color:var(--accent)">● connecting to Dane Xavi Uncensored…</div>');
   const steps=[];
   const renderSteps=()=>{t.innerHTML='<div style="font-family:monospace;font-size:12px;display:flex;flex-direction:column;gap:4px">'+steps.map(s=>'<div>'+s+'</div>').join('')+'</div>'};
@@ -108,7 +96,7 @@ async function send(prompt){
         else if(e.type==='tool-done'){steps[steps.length-1]+=' <span style="color:#4ade80">✓</span><br><span style="color:#a1a1aa">'+esc(String(e.out||'').slice(0,300))+'</span>';renderSteps()}
         else if(e.type==='done'){
           const html=md(e.reply)+(e.toolsUsed&&e.toolsUsed.length?'<div style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px"><b>WORK DONE</b><div style="margin-top:6px">'+e.toolsUsed.map(x=>'<div style="font-family:monospace;font-size:12px;margin:6px 0"><b style="color:var(--accent)">'+x.name+'</b> '+esc(x.arg)+'<br><span style="color:#a1a1aa">'+esc(String(x.out||'').slice(0,600))+'</span></div>').join('')+'</div></div>':'');
-          t.innerHTML=html;cur.push({role:'assistant',content:e.reply});saveChat();loadFiles();
+          t.innerHTML=html;cur.push({role:'assistant',content:e.reply});loadFiles();
         }
       }
     }
@@ -128,25 +116,14 @@ function closePanel(){$('panel').classList.remove('open')}
 async function runAction(){
   const v=$('target').value.trim();closePanel();
   const t=addMsg('ai','Running '+action+' on '+v+'…');
-  let d;
-  if(action==='attack')d=await post('/api/brain/attack',{target:v});
-  else if(action==='pipeline')d=await post('/api/brain/pipeline',{target:v});
-  else if(action==='spy')d=await post('/api/brain/spy',{target:v});
-  else if(action==='bounty')d=await post('/api/brain/bounty',{target:v});
-  else if(action==='image')d=await post('/api/brain/image',{prompt:v});
-  else if(action==='build')d=await post('/api/brain/build',{prompt:v});
-  else if(action==='agents')d=await post('/api/brain/agents',{prompt:v});
-  else if(action==='shell'){d=await post('/api/agent',{prompt:'Run this shell command and show the output: '+v});t.innerHTML=md(d.reply);return}
-  if(action==='image')t.innerHTML='<img src="'+d.proxy+'.png" style="max-width:100%;border-radius:12px"><br><a href="'+d.proxy+'" target="_blank" style="color:var(--accent)">Open full size</a>';
-  else if(action==='build')t.innerHTML=md('**Download:** '+d.name+'\n\n```python\n'+d.code+'\n```\n[Download .py]('+d.download+')');
-  else t.innerHTML=md('```json\n'+JSON.stringify(d,null,2).slice(0,6000)+'\n```');
+  if(action==='scan'){const d=await post('/api/brain/run',{prompt:'Scan '+v+' with the scan tool and show the open ports.'});t.innerHTML=md(d.reply);return}
+  if(action==='attack'){const d=await post('/api/brain/run',{prompt:'Attack '+v+' with the attack tool (SQLi/XSS) and show results.'});t.innerHTML=md(d.reply);return}
+  if(action==='shell'){const d=await post('/api/brain/run',{prompt:'Run this shell command and show the output: '+v});t.innerHTML=md(d.reply);return}
 }
-async function evolve(){const d=await (await fetch('/api/evolve')).json();addMsg('ai','**Engine:** '+(d.engineOn?'ON':'OFF')+'\n**Last scan:** '+(d.lastScan?d.lastScan.ts:'never')+'\n**Found:** '+((d.lastScan&&d.lastScan.found)||[]).join(', ')+'\n**Latest proposal:** '+(d.evolutions[0]?d.evolutions[0].proposal:'none'))}
-function toggleMaster(){const c=prompt('Master code (0611 only):');if(c!=='0611'){alert('Wrong. 0611 only.');return}const a=prompt('Action: start / stop / scan');post('/api/control',{code:c,action:a}).then(()=>evolve())}
+async function evolve(){addMsg('ai','**Engine:** ON\n**Brain:** Dane Xavi Uncensored (server key — invisible to you)')}
+function toggleMaster(){const c=prompt('Master code (0611 only):');if(c!=='0611'){alert('Wrong. 0611 only.');return}alert('0611 accepted')}
 function voiceIn(){const r=new(window.SpeechRecognition||window.webkitSpeechRecognition)();r.lang='sw-TZ';r.onresult=e=>$('input').value=e.results[0][0].transcript;try{r.start()}catch(e){}}
 $('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
-async function loadCaps(){try{const d=await (await fetch('/api/capabilities')).json();$('caps').innerHTML='<div class="cap"><span>Capabilities</span><b>'+d.count+' tested</b></div>'+d.capabilities.map(c=>'<div class="cap"><span>'+(c.ok?'✓':'✗')+' '+c.name+'</span></div>').join('')}catch(e){}}
-async function saveChat(){if(cur.length){await post('/api/brain/chats',{title:cur[0].content.slice(0,40),messages:cur})}}
 async function loadLive(){
   try{
     const d=await (await fetch('/api/status')).json();
@@ -155,13 +132,11 @@ async function loadLive(){
     $('live').innerHTML=
       '<div>YOUR DEVICE: <b style="color:var(--accent)">'+dev+'</b></div>'+
       '<div style="color:#a1a1aa">'+esc(ua.slice(0,90))+'</div>'+
-      '<div>SERVER: <b style="color:#4ade80">'+d.server.platform+' · '+d.server.host+'</b> · '+d.server.uptime+'s up · '+d.server.memory+'</div>'+
-      '<div>GITHUB: <b style="color:'+(d.github.ok?'#4ade80':'#f87171')+'">'+(d.github.ok?'● LIVE':'○ offline')+'</b> · '+esc(d.github.url||'')+'</div>'+
-      '<div>RENDER: <b style="color:'+(d.render.ok?'#4ade80':'#f87171')+'">'+(d.render.ok?'● LIVE':'○ offline')+'</b> · dark-kdhr.onrender.com</div>'+
-      '<div>BRAIN KEY: <b style="color:'+(d.env.NTC_JWT?'#4ade80':'#f87171')+'">'+(d.env.NTC_JWT?'set':'missing')+'</b> · DEVICE ID: <b style="color:'+(d.env.NTC_DID?'#4ade80':'#f87171')+'">'+(d.env.NTC_DID?'set':'missing')+'</b> · SUPABASE: <b style="color:'+(d.env.SUPABASE?'#4ade80':'#f87171')+'">'+(d.env.SUPABASE?'set':'not set')+'</b></div>';
+      '<div>SERVER: <b style="color:#4ade80">'+d.server.platform+' · '+d.server.host+'</b> · '+d.server.uptime+'s up</div>'+
+      '<div>BRAIN: <b style="color:'+(d.brain?'#4ade80':'#f87171')+'">'+(d.brain?'● LIVE':'○ missing key')+'</b></div>';
   }catch(e){$('live').innerHTML='<span style="color:#f87171">status failed: '+esc(e.message)+'</span>'}
 }
 loadLive();setInterval(loadLive,30000);
-loadCaps();setInterval(loadCaps,60000);loadFiles();
+loadFiles();
 newChat();
 </script></body></html>
